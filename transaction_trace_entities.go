@@ -62,7 +62,10 @@ type TransactionTrace struct {
 	TicketId       string `json:"ticketId,omitempty"`
 	ExternalId     string `json:"externalId,omitempty"`
 	RequestId      string `json:"requestId,omitempty"`
-	Traceparent    string `json:"traceparent,omitempty"`
+	// TokenId is the merchant JWT id (jti, a random UUID, never the token itself).
+	// It links a merchant.b2b_token record to the QR records that used the token.
+	TokenId     string `json:"tokenId,omitempty"`
+	Traceparent string `json:"traceparent,omitempty"`
 
 	// Fund transfer keys (schema v2). Go-only until the first Rust FT producer (FT-219 D5).
 	Domain                   string `json:"domain,omitempty"`
@@ -87,6 +90,10 @@ type TransactionTrace struct {
 	ErrorCode  string     `json:"errorCode,omitempty"`
 	DurationMs int64      `json:"durationMs,omitempty"`
 
+	// StartTime is the span start (RFC3339Nano). Set by FinishSpan; empty on
+	// milestones and on records from producers that do not measure a start.
+	StartTime string `json:"startTime,omitempty"`
+	// EventTime is the span end (RFC3339Nano).
 	EventTime string `json:"eventTime"`
 	// omitzero, not omitempty: encoding/json still emits a zero time.Time
 	// under omitempty. The consumer writes createdAt; producers leave it zero.
