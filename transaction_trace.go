@@ -41,3 +41,25 @@ func LogTransactionTrace(data TransactionTrace) {
 		Data:     data,
 	})
 }
+
+// FinishSpan stamps a finished span: EventTime is the span end, StartTime is
+// end minus elapsed, both RFC3339Nano in end's own offset. For non-milestone
+// records DurationMs is elapsed rounded up to whole milliseconds with a floor
+// of 1 ms, so a measured sub-millisecond hop is never stored as 0 (which the
+// omitempty tag would drop). Call it only on hops that measure a duration; a
+// hop that never measures keeps no durationMs and must not call it.
+func (t *TransactionTrace) FinishSpan(end time.Time, elapsed time.Duration) {
+	if elapsed < 0 {
+		elapsed = 0
+	}
+	t.EventTime = end.Format(time.RFC3339Nano)
+	t.StartTime = end.Add(-elapsed).Format(time.RFC3339Nano)
+	if t.Kind == TraceKindMilestone {
+		return
+	}
+	ms := int64((elapsed + time.Millisecond - 1) / time.Millisecond)
+	if ms < 1 {
+		ms = 1
+	}
+	t.DurationMs = ms
+}

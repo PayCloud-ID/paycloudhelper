@@ -9,6 +9,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **TransactionTrace (PA-839):** `StartTime` (`startTime`, RFC3339Nano span start) and
+  `TokenId` (`tokenId`, the merchant JWT `jti`, never the token). Both are `omitempty`,
+  so records without them keep the old wire shape.
+- **`TransactionTrace.FinishSpan(end, elapsed)`:** stamps `EventTime` (end) and `StartTime`
+  (end minus elapsed) and, for non-milestones, sets `DurationMs` to elapsed rounded up to
+  whole ms with a 1 ms floor, so a measured sub-ms hop is no longer dropped by `omitempty`.
+  Call it only on hops that measure a duration.
+
 ## [v1.16.0] - 2026-11-16
 
 ### Added

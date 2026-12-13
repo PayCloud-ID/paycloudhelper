@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"strings"
 	"testing"
+	"time"
 )
 
 // goldenTransactionTraceJSON is the byte-exact PA body both paycloudhelper and
@@ -245,5 +246,168 @@ func TestLogTransactionTrace_FTDefaultsToV2(t *testing.T) {
 				t.Fatalf("missing trace defaults: %+v", got)
 			}
 		})
+	}
+}
+
+// goldenTransactionTraceSpanJSON is the byte-exact body for a record carrying
+// the PA-839 fields. Keep identical to the Rust golden in pc-audit.
+const goldenTransactionTraceSpanJSON = `{"v":1,"event":"merchant.qr_mpm_generate","kind":"hop","leg":"create_order","direction":"inbound","service":"createordersnap-manager","function":"","transport":"http","status":"success","merchantCode":"202610001","requestId":"req-1","tokenId":"0b6f1c2e-5d1a-4c55-9a0e-3f1f7d2a9b10","durationMs":704,"startTime":"2026-12-08T18:20:05.818+07:00","eventTime":"2026-12-08T18:20:06.522+07:00"}`
+
+func TestTransactionTrace_StartTimeAndTokenIdSerialise(t *testing.T) {
+	d := TransactionTrace{
+		V: 1, Event: "merchant.qr_mpm_generate", Kind: TraceKindHop, Leg: TraceLegCreateOrder,
+		Direction: TraceDirectionInbound, Service: "createordersnap-manager", Transport: "http",
+		Status: TraceStatusSuccess, MerchantCode: "202610001", RequestId: "req-1",
+		TokenId:    "0b6f1c2e-5d1a-4c55-9a0e-3f1f7d2a9b10",
+		DurationMs: 704,
+		StartTime:  "2026-12-08T18:20:05.818+07:00",
+		EventTime:  "2026-12-08T18:20:06.522+07:00",
+	}
+	b, err := json.Marshal(d)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := string(b); got != goldenTransactionTraceSpanJSON {
+		t.Fatalf("JSON drifted\n got: %s\nwant: %s", got, goldenTransactionTraceSpanJSON)
+	}
+	var back TransactionTrace
+	if err := json.Unmarshal(b, &back); err != nil {
+		t.Fatal(err)
+	}
+	if back.StartTime != d.StartTime || back.TokenId != d.TokenId {
+		t.Fatalf("round trip lost fields: %+v", back)
+	}
+}
+
+func TestTransactionTrace_EmptyStartTimeAndTokenIdAreOmitted(t *testing.T) {
+	// Backward compatibility: a record without the new fields keeps the old
+	// wire shape (the canonical golden has neither key).
+	b, err := json.Marshal(canonicalTransactionTrace())
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, key := range []string{`"startTime"`, `"tokenId"`} {
+		if strings.Contains(string(b), key) {
+			t.Errorf("%s must be omitted when empty: %s", key, b)
+		}
+	}
+	// An old payload without the keys decodes with empty values.
+	var back TransactionTrace
+	if err := json.Unmarshal([]byte(goldenTransactionTraceJSON), &back); err != nil {
+		t.Fatal(err)
+	}
+	if back.StartTime != "" || back.TokenId != "" {
+		t.Fatalf("expected empty new fields, got %+v", back)
+	}
+}
+
+func TestFinishSpan_StartIsEndMinusElapsedExactly(t *testing.T) {
+	loc := time.FixedZone("WIB", 7*3600)
+	end := time.Date(2026, 12, 8, 18, 20, 6, 522_000_000, loc)
+	d := TransactionTrace{Kind: TraceKindHop}
+	d.FinishSpan(end, 5*time.Millisecond+time.Nanosecond)
+
+	if d.EventTime != "2026-12-08T18:20:06.522+07:00" {
+		t.Fatalf("EventTime = %q", d.EventTime)
+	}
+	if d.StartTime != "2026-12-08T18:20:06.516999999+07:00" {
+		t.Fatalf("StartTime = %q", d.StartTime)
+	}
+	if d.DurationMs != 6 {
+		t.Fatalf("DurationMs = %d, want 6 (ceil of 5.000001 ms)", d.DurationMs)
+	}
+	st, err := time.Parse(time.RFC3339Nano, d.StartTime)
+	if err != nil {
+		t.Fatal(err)
+	}
+	et, err := time.Parse(time.RFC3339Nano, d.EventTime)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := et.Sub(st); got != 5*time.Millisecond+time.Nanosecond {
+		t.Fatalf("EventTime-StartTime = %v", got)
+	}
+}
+
+func TestFinishSpan_FloorsSubMillisecondToOneMs(t *testing.T) {
+	end := time.Date(2026, 12, 8, 18, 20, 5, 863_000_000, time.FixedZone("WIB", 7*3600))
+	for _, elapsed := range []time.Duration{0, time.Nanosecond, 300 * time.Microsecond, 999_999 * time.Nanosecond} {
+		d := TransactionTrace{Kind: TraceKindHop}
+		d.FinishSpan(end, elapsed)
+		if d.DurationMs != 1 {
+			t.Errorf("elapsed %v: DurationMs = %d, want 1", elapsed, d.DurationMs)
+		}
+	}
+	// Exactly 1 ms stays 1; just over 1 ms rounds up to 2.
+	d := TransactionTrace{Kind: TraceKindHop}
+	d.FinishSpan(end, time.Millisecond)
+	if d.DurationMs != 1 {
+		t.Errorf("1ms: DurationMs = %d", d.DurationMs)
+	}
+	d.FinishSpan(end, time.Millisecond+time.Nanosecond)
+	if d.DurationMs != 2 {
+		t.Errorf("1ms+1ns: DurationMs = %d", d.DurationMs)
+	}
+}
+
+func TestFinishSpan_SubMillisecondSerialisesDurationOne(t *testing.T) {
+	end := time.Date(2026, 12, 8, 18, 20, 5, 863_000_000, time.FixedZone("WIB", 7*3600))
+	d := TransactionTrace{Kind: TraceKindHop, Event: "iface.vendor.b2b_token"}
+	d.FinishSpan(end, 300*time.Microsecond)
+	b, err := json.Marshal(d)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(b), `"durationMs":1`) {
+		t.Fatalf("a measured sub-ms hop must serialise durationMs:1: %s", b)
+	}
+}
+
+func TestFinishSpan_MilestoneKeepsNoDuration(t *testing.T) {
+	end := time.Date(2026, 12, 8, 18, 20, 5, 850_000_000, time.FixedZone("WIB", 7*3600))
+	d := TransactionTrace{Kind: TraceKindMilestone}
+	d.FinishSpan(end, 2*time.Millisecond)
+	if d.DurationMs != 0 {
+		t.Fatalf("milestone DurationMs = %d, want 0", d.DurationMs)
+	}
+	if d.EventTime == "" || d.StartTime == "" {
+		t.Fatalf("times must still be stamped: %+v", d)
+	}
+}
+
+func TestFinishSpan_NegativeElapsedIsClamped(t *testing.T) {
+	end := time.Date(2026, 12, 8, 18, 20, 5, 0, time.UTC)
+	d := TransactionTrace{Kind: TraceKindHop}
+	d.FinishSpan(end, -time.Second)
+	if d.StartTime != d.EventTime || d.DurationMs != 1 {
+		t.Fatalf("negative elapsed not clamped: %+v", d)
+	}
+}
+
+func TestLogTransactionTrace_KeepsFinishedSpanTimes(t *testing.T) {
+	// LogTransactionTrace stamps EventTime only when empty, so a span finished
+	// by FinishSpan keeps its own end and start through the publisher.
+	origPub := auditTrxPublisher
+	origEnabled := auditTrxEnabled.Load()
+	t.Cleanup(func() {
+		auditTrxPublisher = origPub
+		auditTrxEnabled.Store(origEnabled)
+	})
+	pub := NewAuditPublisher(nil, WithBufferSize(4))
+	auditTrxPublisher = pub
+	auditTrxEnabled.Store(true)
+
+	end := time.Date(2026, 12, 8, 18, 20, 5, 0, time.FixedZone("WIB", 7*3600))
+	d := TransactionTrace{Kind: TraceKindHop, Event: "x", TrxNo: "T1"}
+	d.FinishSpan(end, 10*time.Millisecond)
+	LogTransactionTrace(d)
+
+	msg := <-pub.msgChan
+	got, ok := msg.payload.Data.(TransactionTrace)
+	if !ok {
+		t.Fatalf("payload type %T", msg.payload.Data)
+	}
+	if got.EventTime != "2026-12-08T18:20:05+07:00" || got.StartTime != "2026-12-08T18:20:04.99+07:00" || got.DurationMs != 10 {
+		t.Fatalf("finished span times changed: %+v", got)
 	}
 }
