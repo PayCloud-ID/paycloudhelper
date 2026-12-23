@@ -9,12 +9,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [v1.18.0] - 2026-12-23
+
 ### Changed
 
 - **Minimum Go is now 1.26.0** (`toolchain go1.26.12`); consumers requiring `v1.18.0+` must
   declare `go >= 1.26.0` (all current services already do). CI on Go 1.26.12 and golangci-lint v2.
 - Fixed all existing golangci-lint v2 findings (errcheck, staticcheck, unused) and removed
   `issues.new-from-rev`, so CI now lints the whole repository. No public API change.
+- Test fix: tests now wait for audit publish goroutines before restoring globals.
+
+### Security
+
+- Raised dependency floors for Dependabot and `govulncheck` findings:
+  `amqp091-go` 1.14.0, `echo/v4` 4.16.6, `grpc` 1.83.2, `otel*` 1.47.0,
+  `golang.org/x/crypto` 0.60.0, `golang.org/x/net` 0.64.0, `golang.org/x/text` 0.44.0,
+  `grpc-gateway/v2` 2.30.0. `go mod tidy` also raised `golang.org/x/time`, `golang.org/x/sys`,
+  `protobuf`, `proto/otlp` and other indirect modules, and added `otel/log` 1.47.0 (indirect).
+- CI `govulncheck` is now blocking.
 
 ## [v1.17.0] - 2026-12-13
 
@@ -487,6 +499,7 @@ History before this changelog was introduced. See git tags and release notes for
 
 Retracted versions (do not use): v1.6.3, v1.6.0, v1.5.2 — see `go.mod` retract block.
 
+[v1.18.0]: https://github.com/PayCloud-ID/paycloudhelper/compare/v1.17.0...v1.18.0
 [v1.17.0]: https://github.com/PayCloud-ID/paycloudhelper/compare/v1.16.0...v1.17.0
 [v1.16.0]: https://github.com/PayCloud-ID/paycloudhelper/compare/v1.15.0...v1.16.0
 [v1.15.0]: https://github.com/PayCloud-ID/paycloudhelper/compare/v1.14.1...v1.15.0

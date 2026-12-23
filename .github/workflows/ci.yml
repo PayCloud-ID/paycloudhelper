@@ -58,7 +58,7 @@ jobs:
           version: v2.13.2
 
       - name: Go Vulncheck
-        run: go run golang.org/x/vuln/cmd/govulncheck@v1.11.0 ./... || true
+        run: go run golang.org/x/vuln/cmd/govulncheck@v1.11.0 ./...
 
   extended-checks:
     name: Extended Checks (Whole Repo Coverage & Build/Deploy)
