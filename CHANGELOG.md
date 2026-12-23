@@ -9,6 +9,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **RabbitMQ `Push` matches publisher confirmations to its own publish.** `Push` used to read the
+  next confirmation from one shared channel (buffer 1) without checking delivery tags, so concurrent
+  `Push` calls, or an earlier `UnsafePush`/`PushWithTTL` on the same channel, could hand a `Push`
+  another message's ack or nack (a false success, a needless retry, or a confirmation timeout). Each
+  `Push` now publishes with `PublishWithDeferredConfirmWithContext` and waits on that message's own
+  deferred confirmation. The shared `NotifyPublish` listener is removed. Public API, retry count
+  (`PushMaxRetries`) and total timeout (`PushTimeout`) are unchanged; a channel closed while waiting
+  now counts as a nack and is retried, as before.
+
+### Docs
+
+- README: new **When govulncheck fails CI** runbook (blocking since `v1.18.0`: raise the module floor,
+  or temporarily restore `|| true` with the advisory ID and a tracking note). AGENTS.md points to it.
+- Corrected stale facts: CI is manual-only (`workflow_dispatch`), latest tag is `v1.18.0`, README
+  header version/date, and the consumer count (14 Go services).
+
 ## [v1.18.0] - 2026-12-23
 
 ### Changed

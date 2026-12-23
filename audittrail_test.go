@@ -377,16 +377,16 @@ func TestPushMessageAudit_PushSucceeds(t *testing.T) {
 	notify := make(chan amqp.Confirmation, 2)
 	done := make(chan bool)
 	client := &AmqpClient{
-		m:             &sync.Mutex{},
-		isReady:       true,
-		queueName:     "audit-q",
-		connName:      "trail-conn",
-		done:          done,
-		notifyConfirm: notify,
+		m:         &sync.Mutex{},
+		isReady:   true,
+		queueName: "audit-q",
+		connName:  "trail-conn",
+		done:      done,
 		publishForTest: func(context.Context, string, string, bool, bool, amqp.Publishing) error {
 			return nil
 		},
 	}
+	client.publishConfirmForTest = confirmsFromNotify(notify, client.publishForTest)
 	auditTrailMqClient.Store(client)
 
 	go func() { notify <- amqp.Confirmation{Ack: true} }()
@@ -415,16 +415,16 @@ func TestPushMessageAudit_PushFailure(t *testing.T) {
 	notify := make(chan amqp.Confirmation, 2)
 	done := make(chan bool)
 	client := &AmqpClient{
-		m:             &sync.Mutex{},
-		isReady:       true,
-		queueName:     "audit-q",
-		connName:      "trail-conn",
-		done:          done,
-		notifyConfirm: notify,
+		m:         &sync.Mutex{},
+		isReady:   true,
+		queueName: "audit-q",
+		connName:  "trail-conn",
+		done:      done,
 		publishForTest: func(context.Context, string, string, bool, bool, amqp.Publishing) error {
 			return errors.New("publish failed")
 		},
 	}
+	client.publishConfirmForTest = confirmsFromNotify(notify, client.publishForTest)
 	auditTrailMqClient.Store(client)
 
 	prevRetries := PushMaxRetries

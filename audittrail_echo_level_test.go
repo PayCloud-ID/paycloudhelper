@@ -128,12 +128,11 @@ func TestPushMessageAuditSuccessIsRateLimited(t *testing.T) {
 	var mu sync.Mutex
 	notify := make(chan amqp.Confirmation, messages+2)
 	client := &AmqpClient{
-		m:             &sync.Mutex{},
-		isReady:       true,
-		queueName:     "audit-q",
-		connName:      "trail-conn",
-		done:          make(chan bool),
-		notifyConfirm: notify,
+		m:         &sync.Mutex{},
+		isReady:   true,
+		queueName: "audit-q",
+		connName:  "trail-conn",
+		done:      make(chan bool),
 		publishForTest: func(context.Context, string, string, bool, bool, amqp.Publishing) error {
 			mu.Lock()
 			defer mu.Unlock()
@@ -141,6 +140,7 @@ func TestPushMessageAuditSuccessIsRateLimited(t *testing.T) {
 			return nil
 		},
 	}
+	client.publishConfirmForTest = confirmsFromNotify(notify, client.publishForTest)
 	auditTrailMqClient.Store(client)
 	for i := 0; i < messages; i++ {
 		notify <- amqp.Confirmation{Ack: true}
