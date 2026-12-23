@@ -140,15 +140,6 @@ func TestResponseApiCommonStatusCodes(t *testing.T) {
 			if tt.code < 100 || tt.code >= 600 {
 				t.Errorf("Invalid HTTP status code: %d", tt.code)
 			}
-
-			// Verify common codes map to correct categories
-			if tt.code >= 200 && tt.code < 300 {
-				// Success category
-			} else if tt.code >= 400 && tt.code < 500 {
-				// Client error category
-			} else if tt.code >= 500 && tt.code < 600 {
-				// Server error category
-			}
 		})
 	}
 }

@@ -15,7 +15,8 @@ func TestBuildPrefix_NoSpanNoFields(t *testing.T) {
 }
 
 func TestBuildPrefix_nilContextWithFields(t *testing.T) {
-	p := buildPrefix(nil, []string{"k", "v"})
+	var nilCtx context.Context
+	p := buildPrefix(nilCtx, []string{"k", "v"})
 	if !strings.Contains(p, "k=v") {
 		t.Fatalf("expected k=v in prefix, got %q", p)
 	}

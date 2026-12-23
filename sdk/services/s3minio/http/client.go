@@ -30,6 +30,12 @@ type responseEnvelope struct {
 	Data    json.RawMessage `json:"data"`
 }
 
+// closeBody closes a response body. The close error is ignored on purpose: the
+// caller has already read what it needs, so there is nothing left to recover.
+func closeBody(res *nethttp.Response) {
+	_ = res.Body.Close()
+}
+
 func New(baseURL string, httpClient *nethttp.Client) *Client {
 	if httpClient == nil {
 		httpClient = &nethttp.Client{Timeout: 30 * time.Second}
@@ -54,7 +60,7 @@ func (c *Client) Health(ctx context.Context, _ *helper.HealthRequest) (*helper.H
 	if err != nil {
 		return nil, err
 	}
-	defer res.Body.Close()
+	defer closeBody(res)
 	if res.StatusCode >= 300 {
 		return nil, fmt.Errorf("health request failed: %s", res.Status)
 	}
@@ -70,7 +76,7 @@ func (c *Client) Ready(ctx context.Context, _ *helper.ReadyRequest) (*helper.Rea
 	if err != nil {
 		return nil, err
 	}
-	defer res.Body.Close()
+	defer closeBody(res)
 	status := "ok"
 	if res.StatusCode >= 300 {
 		status = "unavailable"
@@ -97,7 +103,7 @@ func (c *Client) DownloadFile(ctx context.Context, req *helper.DownloadRequest) 
 	if err != nil {
 		return nil, err
 	}
-	defer res.Body.Close()
+	defer closeBody(res)
 	body, err := io.ReadAll(res.Body)
 	if err != nil {
 		return nil, err
@@ -126,7 +132,7 @@ func (c *Client) View(ctx context.Context, req *helper.ViewRequest) (*helper.Vie
 	if err != nil {
 		return nil, err
 	}
-	defer res.Body.Close()
+	defer closeBody(res)
 	body, err := io.ReadAll(res.Body)
 	if err != nil {
 		return nil, err
@@ -173,7 +179,7 @@ func (c *Client) Upload(ctx context.Context, req *helper.UploadRequest) (*helper
 	if err != nil {
 		return nil, err
 	}
-	defer res.Body.Close()
+	defer closeBody(res)
 	respBody, err := io.ReadAll(res.Body)
 	if err != nil {
 		return nil, err
@@ -227,7 +233,7 @@ func (c *Client) postDownloadLike(ctx context.Context, endpoint string, req *hel
 	if err != nil {
 		return nil, err
 	}
-	defer res.Body.Close()
+	defer closeBody(res)
 	body, err := io.ReadAll(res.Body)
 	if err != nil {
 		return nil, err

@@ -13,6 +13,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **Minimum Go is now 1.26.0** (`toolchain go1.26.12`); consumers requiring `v1.18.0+` must
   declare `go >= 1.26.0` (all current services already do). CI on Go 1.26.12 and golangci-lint v2.
+- Fixed all existing golangci-lint v2 findings (errcheck, staticcheck, unused) and removed
+  `issues.new-from-rev`, so CI now lints the whole repository. No public API change.
 
 ## [v1.17.0] - 2026-12-13
 

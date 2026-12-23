@@ -1,7 +1,6 @@
 package paycloudhelper
 
 import (
-	"os"
 	"testing"
 )
 
@@ -138,13 +137,7 @@ func TestValidateConfiguration(t *testing.T) {
 
 // TestGetConfigurationStatus tests configuration status reporting
 func TestGetConfigurationStatus(t *testing.T) {
-	// Save current env
-	oldAppName := os.Getenv("APP_NAME")
-	defer func() {
-		os.Setenv("APP_NAME", oldAppName)
-	}()
-
-	os.Setenv("APP_NAME", "test-app")
+	t.Setenv("APP_NAME", "test-app")
 
 	status := GetConfigurationStatus()
 
@@ -203,13 +196,7 @@ func TestGetConfigurationStatus(t *testing.T) {
 
 // TestLogConfigurationWarnings tests warning logging (functional test)
 func TestLogConfigurationWarnings(t *testing.T) {
-	// Save current env
-	oldAppName := os.Getenv("APP_NAME")
-	defer func() {
-		os.Setenv("APP_NAME", oldAppName)
-	}()
-
-	os.Setenv("APP_NAME", "test-app")
+	t.Setenv("APP_NAME", "test-app")
 
 	// This should not panic
 	LogConfigurationWarnings()

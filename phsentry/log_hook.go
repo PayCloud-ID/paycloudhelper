@@ -9,8 +9,6 @@ import (
 var (
 	// sentryLogHookOnce ensures RegisterSentryLogHook runs only once.
 	sentryLogHookOnce sync.Once
-	// sentryLogHookErr captures any error from RegisterSentryLogHook.
-	sentryLogHookErr error
 )
 
 // RegisterSentryLogHook registers the Sentry log hook with phlogger.
