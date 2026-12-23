@@ -34,7 +34,7 @@ captures and Postman collections for the **whole PayCloud platform** live in the
 
 **Go shared library** (`github.com/PayCloud-ID/paycloudhelper`) providing common utilities to all PayCloud Hub microservices. This is **not a standalone service** — it is imported by ~30 consumer services.
 
-- **Go 1.25.0** + toolchain 1.25.9
+- **Go 1.26.0** + toolchain 1.26.12
 - **Auto-initializes** on import via `init()` → consumer services call explicit init functions for Redis/RabbitMQ/Sentry
 
 ### Package Structure

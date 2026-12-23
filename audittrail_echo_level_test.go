@@ -2,6 +2,7 @@ package paycloudhelper
 
 import (
 	"context"
+	"runtime"
 	"strings"
 	"sync"
 	"testing"
@@ -10,6 +11,32 @@ import (
 	"github.com/PayCloud-ID/paycloudhelper/phlogger"
 	amqp "github.com/rabbitmq/amqp091-go"
 )
+
+// waitAuditGoroutines blocks until every publish goroutine started by
+// LogAudittrail* has returned. Those goroutines read the global client and push
+// settings when they run, so one that outlives its test publishes through the
+// next test's fake client and races with that test's cleanup. Call it before the
+// test restores any of those globals.
+func waitAuditGoroutines(t *testing.T) {
+	t.Helper()
+	buf := make([]byte, 1<<20)
+	deadline := time.Now().Add(10 * time.Second)
+	for {
+		n := runtime.Stack(buf, true)
+		if n == len(buf) {
+			buf = make([]byte, 2*len(buf))
+			continue
+		}
+		// "created by" also covers goroutines that have not started running yet.
+		if !strings.Contains(string(buf[:n]), "created by github.com/PayCloud-ID/paycloudhelper.LogAudittrail") {
+			return
+		}
+		if time.Now().After(deadline) {
+			t.Fatalf("audit publish goroutine still running:\n%s", buf[:n])
+		}
+		time.Sleep(time.Millisecond)
+	}
+}
 
 // captureMarked counts, per level, the log lines emitted while fn runs whose
 // message contains marker. Filtering by marker keeps the assertion immune to
@@ -64,6 +91,7 @@ func TestLogAudittrailDataEchoesAtDebug(t *testing.T) {
 
 	seen := captureMarked(t, "LogAudittrailData]", func() {
 		LogAudittrailData("TestFunc", "desc", "internal", "grpc", nil, auditTestData())
+		waitAuditGoroutines(t)
 	})
 
 	if seen["debug"] == 0 {
@@ -79,6 +107,7 @@ func TestLogAudittrailDataEchoesAtDebug(t *testing.T) {
 func TestLogAudittrailDataV2EchoesAtDebug(t *testing.T) {
 	seen := captureMarked(t, "LogAudittrailDataV2]", func() {
 		LogAudittrailDataV2("TestFunc", "desc", "internal", "grpc", nil, auditTestData())
+		waitAuditGoroutines(t)
 	})
 
 	if seen["info"] != 0 {
