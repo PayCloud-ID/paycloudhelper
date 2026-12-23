@@ -235,10 +235,9 @@ func TestAmqpClient_Push_PublishHookWithAck(t *testing.T) {
 	notify := make(chan amqp.Confirmation, 2)
 	done := make(chan bool)
 	c := &AmqpClient{
-		m:             &sync.Mutex{},
-		isReady:       true,
-		done:          done,
-		notifyConfirm: notify,
+		m:       &sync.Mutex{},
+		isReady: true,
+		done:    done,
 		publishForTest: func(ctx context.Context, exchange, key string, mandatory, immediate bool, msg amqp.Publishing) error {
 			_ = ctx
 			_ = exchange
@@ -249,6 +248,7 @@ func TestAmqpClient_Push_PublishHookWithAck(t *testing.T) {
 			return nil
 		},
 	}
+	c.publishConfirmForTest = confirmsFromNotify(notify, c.publishForTest)
 	prevRetries, prevTimeout := PushMaxRetries, PushTimeout
 	PushMaxRetries = 3
 	PushTimeout = 3 * time.Second
@@ -268,14 +268,14 @@ func TestAmqpClient_Push_PublishHookNackThenAck(t *testing.T) {
 	notify := make(chan amqp.Confirmation, 4)
 	done := make(chan bool)
 	c := &AmqpClient{
-		m:             &sync.Mutex{},
-		isReady:       true,
-		done:          done,
-		notifyConfirm: notify,
+		m:       &sync.Mutex{},
+		isReady: true,
+		done:    done,
 		publishForTest: func(context.Context, string, string, bool, bool, amqp.Publishing) error {
 			return nil
 		},
 	}
+	c.publishConfirmForTest = confirmsFromNotify(notify, c.publishForTest)
 	prevRetries, prevTimeout := PushMaxRetries, PushTimeout
 	PushMaxRetries = 3
 	PushTimeout = 5 * time.Second
@@ -345,14 +345,14 @@ func TestAmqpClient_Push_ConfirmationTimeout(t *testing.T) {
 	notify := make(chan amqp.Confirmation)
 	done := make(chan bool)
 	c := &AmqpClient{
-		m:             &sync.Mutex{},
-		isReady:       true,
-		done:          done,
-		notifyConfirm: notify,
+		m:       &sync.Mutex{},
+		isReady: true,
+		done:    done,
 		publishForTest: func(context.Context, string, string, bool, bool, amqp.Publishing) error {
 			return nil
 		},
 	}
+	c.publishConfirmForTest = confirmsFromNotify(notify, c.publishForTest)
 	prev := PushTimeout
 	PushTimeout = 80 * time.Millisecond
 	t.Cleanup(func() { PushTimeout = prev })
@@ -367,14 +367,14 @@ func TestAmqpClient_Push_ErrShutdownWaitingConfirm(t *testing.T) {
 	notify := make(chan amqp.Confirmation)
 	done := make(chan bool)
 	c := &AmqpClient{
-		m:             &sync.Mutex{},
-		isReady:       true,
-		done:          done,
-		notifyConfirm: notify,
+		m:       &sync.Mutex{},
+		isReady: true,
+		done:    done,
 		publishForTest: func(context.Context, string, string, bool, bool, amqp.Publishing) error {
 			return nil
 		},
 	}
+	c.publishConfirmForTest = confirmsFromNotify(notify, c.publishForTest)
 	prev := PushTimeout
 	PushTimeout = 5 * time.Second
 	t.Cleanup(func() { PushTimeout = prev })
@@ -400,6 +400,7 @@ func TestAmqpClient_Push_PublishErrorUsesDeadline(t *testing.T) {
 			return errors.New("publish failed")
 		},
 	}
+	c.publishConfirmForTest = confirmsFromNotify(nil, c.publishForTest)
 	prevT, prevR := PushTimeout, PushMaxRetries
 	PushTimeout = 100 * time.Millisecond
 	PushMaxRetries = 2
@@ -418,14 +419,14 @@ func TestAmqpClient_Push_AllNacksExhaustsRetries(t *testing.T) {
 	notify := make(chan amqp.Confirmation, 8)
 	done := make(chan bool)
 	c := &AmqpClient{
-		m:             &sync.Mutex{},
-		isReady:       true,
-		done:          done,
-		notifyConfirm: notify,
+		m:       &sync.Mutex{},
+		isReady: true,
+		done:    done,
 		publishForTest: func(context.Context, string, string, bool, bool, amqp.Publishing) error {
 			return nil
 		},
 	}
+	c.publishConfirmForTest = confirmsFromNotify(notify, c.publishForTest)
 	prevT, prevR := PushTimeout, PushMaxRetries
 	PushTimeout = 3 * time.Second
 	PushMaxRetries = 3

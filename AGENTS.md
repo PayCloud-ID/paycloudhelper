@@ -32,7 +32,7 @@ captures and Postman collections for the **whole PayCloud platform** live in the
 
 ## Repository Overview
 
-**Go shared library** (`github.com/PayCloud-ID/paycloudhelper`) providing common utilities to all PayCloud Hub microservices. This is **not a standalone service** — it is imported by ~30 consumer services.
+**Go shared library** (`github.com/PayCloud-ID/paycloudhelper`) providing common utilities to all PayCloud Hub microservices. This is **not a standalone service** — it is imported by 14 Go services (7 live services plus 7 FT services on `develop`).
 
 - **Go 1.26.0** + toolchain 1.26.12
 - **Auto-initializes** on import via `init()` → consumer services call explicit init functions for Redis/RabbitMQ/Sentry
@@ -368,6 +368,9 @@ git tag v1.x.y && git push origin v1.x.y
 # Consumer updates
 go get github.com/PayCloud-ID/paycloudhelper@v1.x.y && go mod tidy
 ```
+
+CI (`.github/workflows/ci.yml`) is manual only (`workflow_dispatch`); its govulncheck step is blocking since
+`v1.18.0`. When a new advisory turns it red, follow README → **CI (GitHub Actions) → When govulncheck fails CI**.
 
 ## Agent Compatibility
 

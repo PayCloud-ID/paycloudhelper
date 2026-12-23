@@ -4,9 +4,9 @@
 
 ---
 
-**Version:** 2.1.0
+**Latest tag:** v1.18.0
 **Go Version:** 1.26.0 (toolchain: go1.26.12)
-**Last Updated:** April 25, 2026
+**Last Updated:** December 23, 2026
 
 Module: `github.com/PayCloud-ID/paycloudhelper`  
 Go: 1.26 (toolchain pinned via `go.mod`)
@@ -682,7 +682,7 @@ should treat this as a coordinated migration, not only a module bump.
 > ⚠️ **This shipped as `v1.10.0`, not `v2.0.0`.** The CHANGELOG entry for `v1.10.0` (2026-04-24) is
 > labelled *"Changed (Breaking)"* for exactly this change, and consumers confirm it —
 > `fundtransfer-manager` runs `v1.10.4` with `go-redis/v9 v9.18.0`. **No `v2.x` tag exists**; the tag
-> list currently tops out at `v1.11.0`. Docs and skills here previously said `v2.0.0`, which appears to
+> list currently tops out at `v1.18.0`. Docs and skills here previously said `v2.0.0`, which appears to
 > have been the *intended* number for a breaking change that was published on the `v1.x` line — any
 > `go get …@v2.0.0` fails with a 404. Anything below reading `v2.x` means **`v1.10.0` or later**.
 >
@@ -692,9 +692,9 @@ should treat this as a coordinated migration, not only a module bump.
 ### Migration Checklist for Consumer Services
 
 1. Update module dependency (any target `>= v1.10.0` crosses the break; `>= v1.10.2` also gets the
-   Redis TTL soft-clamp; **`v1.11.1` is the latest tag**).
+   Redis TTL soft-clamp; **`v1.18.0` is the latest tag**, and it needs `go >= 1.26.0`).
    ```bash
-   go get github.com/PayCloud-ID/paycloudhelper@v1.11.1
+   go get github.com/PayCloud-ID/paycloudhelper@v1.18.0
    go mod tidy
    git diff go.mod
    ```
@@ -719,11 +719,28 @@ Use these skill packs from this repository as migration playbooks:
 
 ## CI (GitHub Actions)
 
-Workflows live under `.github/workflows/`. The primary gate (**validate**) runs on pushes and pull requests to `master`, `main`, `develop`, and `staging`. It runs `buf lint`, repository checks (`make ci.check.direct-http`, `make ci.check.stub-drift`), `go build ./...`, `go vet ./...`, `go test ./...`, **`go test -race ./...`**, coverage checks where configured, **golangci-lint**, and **govulncheck**.
+Workflows live under `.github/workflows/`. The CI workflow (`ci.yml`, job **validate**) is **manual only**: it has a single `workflow_dispatch` trigger and does not run on push or pull request. Start it for a branch with `gh workflow run ci.yml --ref <branch>` (or **Actions → CI → Run workflow**) and link the run in the PR. It runs `buf lint`, repository checks (`make ci.check.direct-http`, `make ci.check.stub-drift`), `go build ./...`, `go vet ./...`, `go test ./...`, **`go test -race ./...`**, coverage checks where configured, **golangci-lint**, and **govulncheck**.
 
 The runner image and Go toolchain are **pinned** (`ubuntu-24.04`, Go **1.26.12** matching `go.mod`) for reproducible CI.
 
-If any step fails, the workflow fails—fix and push again.
+If any step fails, the workflow fails—fix, push, and run it again.
+
+### When govulncheck fails CI
+
+Since `v1.18.0` the **Go Vulncheck** step is blocking (no `|| true`). govulncheck reads a live
+advisory database, so a run can turn red with no code change when a new advisory is published for a
+dependency or for the Go toolchain.
+
+1. Read the finding: the advisory ID (`GO-YYYY-NNNN`), the module, and the fixed version.
+2. **A fix exists:** raise the floor in a PR: `go get <module>@<fixed-version>` (for the standard
+   library, raise the `toolchain` line in `go.mod` and `go-version` in `ci.yml`), then `go mod tidy`,
+   and re-run CI. Add the raise to `CHANGELOG.md` under **Security**.
+3. **No fix exists yet:** in a PR, temporarily put `|| true` back on the Go Vulncheck step, with a
+   comment naming the advisory ID and the tracking ticket. Revert that line in a follow-up PR as soon
+   as a fixed version is published.
+
+govulncheck has no allow-list, so those are the only two responses; do not leave `|| true` in place
+without a tracking note.
 
 **Branch protection:** In GitHub: **Settings → Rules → Rulesets** (or classic branch protection) for `main` / `develop`—require the CI check to pass before merge so broken changes do not land on protected branches.
 

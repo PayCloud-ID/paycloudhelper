@@ -39,12 +39,13 @@ type AmqpClient struct {
 	done            chan bool
 	notifyConnClose chan *amqp.Error
 	notifyChanClose chan *amqp.Error
-	notifyConfirm   chan amqp.Confirmation
 	isReady         bool
 	amqpConfig      *amqp.Config
 
 	// publishForTest replaces channel.PublishWithContext in PushWithTTL when set (package tests only).
 	publishForTest func(ctx context.Context, exchange, key string, mandatory, immediate bool, msg amqp.Publishing) error
+	// publishConfirmForTest replaces channel.PublishWithDeferredConfirmWithContext in Push when set (package tests only).
+	publishConfirmForTest func(ctx context.Context, exchange, key string, mandatory, immediate bool, msg amqp.Publishing) (publishConfirmation, error)
 	// consumeForTest replaces Qos+Consume in Consume when set (package tests only).
 	consumeForTest func() (<-chan amqp.Delivery, error)
 	// qosForTest replaces channel.Qos in Consume when set (package tests only; ignored if consumeForTest set).
@@ -113,7 +114,17 @@ var (
 	errNotConnected  = errors.New("not connected to a server")
 	errAlreadyClosed = errors.New("already closed: not connected to the server")
 	errShutdown      = errors.New("client is shutting down")
+	errNoConfirmMode = errors.New("channel is not in confirm mode")
 )
+
+// publishConfirmation is the broker's confirmation for exactly one publish on a
+// confirm-mode channel. *amqp.DeferredConfirmation implements it.
+type publishConfirmation interface {
+	// Done is closed once the broker acks or nacks the message, or the channel closes.
+	Done() <-chan struct{}
+	// Acked reports whether the broker acked the message (false on nack or channel close).
+	Acked() bool
+}
 
 // amqpDialHook connects to the broker. Package tests may replace it to avoid real TCP dials.
 var amqpDialHook = defaultAmqpDial
@@ -411,12 +422,14 @@ func (c *AmqpClient) changeConnection(connection *amqp.Connection) {
 func (c *AmqpClient) changeChannel(channel *amqp.Channel) {
 	c.channel = channel
 	c.notifyChanClose = make(chan *amqp.Error, 1)
-	c.notifyConfirm = make(chan amqp.Confirmation, 1)
 	c.channel.NotifyClose(c.notifyChanClose)
-	c.channel.NotifyPublish(c.notifyConfirm)
+	// No NotifyPublish listener: Push waits on each message's own deferred
+	// confirmation, which is matched by delivery tag inside amqp091-go.
 }
 
-// Push will push data onto the queue, and wait for a confirmation.
+// Push will push data onto the queue, and wait for the broker's confirmation of
+// that message (matched by delivery tag, so concurrent publishers on the same
+// channel cannot consume each other's confirmations).
 // Retries up to PushMaxRetries times with a total timeout of PushTimeout.
 // Returns an error if all retries are exhausted or the timeout is reached.
 func (c *AmqpClient) Push(data []byte) error {
@@ -429,7 +442,11 @@ func (c *AmqpClient) Push(data []byte) error {
 
 	deadline := time.After(PushTimeout)
 	for attempt := 0; attempt < PushMaxRetries; attempt++ {
-		err := c.UnsafePush(data)
+		confirm, err := c.publishWithConfirm(data)
+		if errors.Is(err, errNoConfirmMode) {
+			// The message was sent but can never be confirmed; retrying would duplicate it.
+			return fmt.Errorf("[AMQP] push: %w", err)
+		}
 		if err != nil {
 			select {
 			case <-c.done:
@@ -441,8 +458,8 @@ func (c *AmqpClient) Push(data []byte) error {
 			continue
 		}
 		select {
-		case confirm := <-c.notifyConfirm:
-			if confirm.Ack {
+		case <-confirm.Done():
+			if confirm.Acked() {
 				return nil
 			}
 		case <-deadline:
@@ -452,6 +469,55 @@ func (c *AmqpClient) Push(data []byte) error {
 		}
 	}
 	return fmt.Errorf("[AMQP] push failed after %d retries", PushMaxRetries)
+}
+
+// publishWithConfirm publishes data like UnsafePush and returns the broker's
+// confirmation for this message only.
+func (c *AmqpClient) publishWithConfirm(data []byte) (publishConfirmation, error) {
+	c.m.Lock()
+	if !c.isReady {
+		c.m.Unlock()
+		return nil, errNotConnected
+	}
+	c.m.Unlock()
+
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	defer cancel()
+
+	pub := newPublishing(data, "60000")
+
+	if c.publishConfirmForTest != nil {
+		return c.publishConfirmForTest(ctx, "", c.queueName, false, false, pub)
+	}
+
+	dc, err := c.channel.PublishWithDeferredConfirmWithContext(
+		ctx,
+		"",          // Exchange
+		c.queueName, // Routing key
+		false,       // Mandatory
+		false,       // Immediate
+		pub,
+	)
+	if err != nil {
+		return nil, err
+	}
+	if dc == nil {
+		return nil, errNoConfirmMode
+	}
+	return dc, nil
+}
+
+// newPublishing builds the message Push and PushWithTTL send.
+// An empty ttl means the message never expires in the queue.
+func newPublishing(data []byte, ttl string) amqp.Publishing {
+	pub := amqp.Publishing{
+		ContentType: "application/json",
+		Body:        data,
+	}
+	if ttl != "" {
+		pub.Expiration = ttl
+	}
+	return pub
 }
 
 // UnsafePush will push to the queue without checking for
@@ -475,13 +541,7 @@ func (c *AmqpClient) PushWithTTL(data []byte, ttl string) error {
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
 
-	pub := amqp.Publishing{
-		ContentType: "application/json",
-		Body:        data,
-	}
-	if ttl != "" {
-		pub.Expiration = ttl
-	}
+	pub := newPublishing(data, ttl)
 
 	if c.publishForTest != nil {
 		return c.publishForTest(ctx, "", c.queueName, false, false, pub)
