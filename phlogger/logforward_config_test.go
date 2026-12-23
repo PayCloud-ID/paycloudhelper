@@ -5,12 +5,22 @@ import (
 	"testing"
 )
 
+// unsetenv removes key for the duration of the test; t.Setenv registers the
+// restore of the previous state.
+func unsetenv(t *testing.T, key string) {
+	t.Helper()
+	t.Setenv(key, "")
+	if err := os.Unsetenv(key); err != nil {
+		t.Fatalf("Unsetenv(%q): %v", key, err)
+	}
+}
+
 func TestLogForwardConfigFromEnv_Defaults(t *testing.T) {
-	os.Unsetenv("LOG_FORWARD_FATAL")
-	os.Unsetenv("LOG_FORWARD_ERROR")
-	os.Unsetenv("LOG_FORWARD_WARN")
-	os.Unsetenv("LOG_FORWARD_INFO")
-	os.Unsetenv("LOG_FORWARD_DEBUG")
+	unsetenv(t, "LOG_FORWARD_FATAL")
+	unsetenv(t, "LOG_FORWARD_ERROR")
+	unsetenv(t, "LOG_FORWARD_WARN")
+	unsetenv(t, "LOG_FORWARD_INFO")
+	unsetenv(t, "LOG_FORWARD_DEBUG")
 
 	cfg := LogForwardConfigFromEnv()
 
@@ -32,13 +42,8 @@ func TestLogForwardConfigFromEnv_Defaults(t *testing.T) {
 }
 
 func TestLogForwardConfigFromEnv_EnvOverride(t *testing.T) {
-	os.Setenv("LOG_FORWARD_FATAL", "false")
-	os.Setenv("LOG_FORWARD_ERROR", "true")
-	defer func() {
-		os.Unsetenv("LOG_FORWARD_FATAL")
-		os.Unsetenv("LOG_FORWARD_ERROR")
-	}()
-
+	t.Setenv("LOG_FORWARD_FATAL", "false")
+	t.Setenv("LOG_FORWARD_ERROR", "true")
 	cfg := LogForwardConfigFromEnv()
 
 	if cfg.ForwardFatal {
@@ -66,11 +71,10 @@ func TestGetEnvBool_VariousValues(t *testing.T) {
 	}
 
 	for _, tt := range tests {
-		os.Setenv("TEST_BOOL", tt.val)
+		t.Setenv("TEST_BOOL", tt.val)
 		got := getEnvBool("TEST_BOOL", tt.def)
 		if got != tt.expected {
 			t.Errorf("getEnvBool(%q, %v) = %v, want %v", tt.val, tt.def, got, tt.expected)
 		}
 	}
-	os.Unsetenv("TEST_BOOL")
 }

@@ -482,15 +482,11 @@ func TestRedisConcurrentAccess(t *testing.T) {
 
 	for i := 0; i < numGoroutines; i++ {
 		wg.Add(1)
-		go func(id int) {
+		go func() {
 			defer wg.Done()
-			// Simulate concurrent Redis operations
-			if id%2 == 0 {
-				// Even IDs do read operations
-			} else {
-				// Odd IDs do write operations
-			}
-		}(i)
+			// Simulate concurrent Redis operations: even IDs would read,
+			// odd IDs would write.
+		}()
 	}
 
 	wg.Wait()
@@ -621,11 +617,9 @@ func TestRedisConnectionError(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			// Verify error classification
-			if tt.connectionErr == redis.Nil {
-				// Nil should not trigger retry
-			} else if tt.shouldRetry {
-				// Other errors may trigger retry
+			// Verify error classification: a Nil reply must not be retried.
+			if tt.connectionErr == redis.Nil && tt.shouldRetry {
+				t.Errorf("redis.Nil should not trigger retry")
 			}
 		})
 	}

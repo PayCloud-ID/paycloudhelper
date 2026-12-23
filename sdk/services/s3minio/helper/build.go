@@ -106,7 +106,8 @@ func BuildUploadRequestForFile(userID, merchantID int64, path, fileLocation stri
 	if err != nil {
 		return req, err
 	}
-	defer f.Close()
+	// Read-only handle: a close error cannot lose data, so it is ignored.
+	defer func() { _ = f.Close() }()
 	st, err := f.Stat()
 	if err != nil {
 		return req, err

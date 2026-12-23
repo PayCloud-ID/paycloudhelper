@@ -27,7 +27,7 @@ func BuildLogPrefix(functionName string) string {
 }
 
 func JsonMinify(jsonB []byte) ([]byte, error) {
-	var buff *bytes.Buffer = new(bytes.Buffer)
+	buff := new(bytes.Buffer)
 	errCompact := json.Compact(buff, jsonB)
 	if errCompact != nil {
 		newErr := fmt.Errorf("failure encountered compacting json := %v", errCompact)

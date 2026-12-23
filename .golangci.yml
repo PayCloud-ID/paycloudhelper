@@ -1,5 +1,3 @@
 version: "2"
 linters:
   default: standard
-issues:
-  new-from-rev: 0db63a3ad4a4a4160f4e193c29259df63472f018

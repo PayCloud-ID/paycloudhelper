@@ -1,7 +1,6 @@
 package paycloudhelper
 
 import (
-	"os"
 	"testing"
 
 	"github.com/PayCloud-ID/paycloudhelper/pcauth"
@@ -29,15 +28,8 @@ func TestSetAppEnv_GetAppEnv(t *testing.T) {
 }
 
 func TestInitializeApp_LoadsEnv(t *testing.T) {
-	oldName := os.Getenv("APP_NAME")
-	oldEnv := os.Getenv("APP_ENV")
-	defer func() {
-		os.Setenv("APP_NAME", oldName)
-		os.Setenv("APP_ENV", oldEnv)
-	}()
-
-	os.Setenv("APP_NAME", "init-test-app")
-	os.Setenv("APP_ENV", "develop")
+	t.Setenv("APP_NAME", "init-test-app")
+	t.Setenv("APP_ENV", "develop")
 	InitializeApp()
 	if got := GetAppName(); got != "init-test-app" {
 		t.Errorf("after InitializeApp GetAppName() = %q, want init-test-app", got)

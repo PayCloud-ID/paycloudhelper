@@ -79,7 +79,8 @@ func TestInjectExtract_RoundTrip(t *testing.T) {
 }
 
 func TestInjectAMQP_NilCtxAndHeaders(t *testing.T) {
-	if out := InjectAMQP(nil, nil); out != nil {
+	var nilCtx context.Context // deliberately nil: exercises the guard
+	if out := InjectAMQP(nilCtx, nil); out != nil {
 		t.Errorf("nil ctx must short-circuit and return original nil headers")
 	}
 	got := InjectAMQP(context.Background(), nil)
@@ -89,7 +90,8 @@ func TestInjectAMQP_NilCtxAndHeaders(t *testing.T) {
 }
 
 func TestExtractAMQP_NilHeaders(t *testing.T) {
-	ctx := ExtractAMQP(nil, nil)
+	var nilCtx context.Context // deliberately nil: exercises the guard
+	ctx := ExtractAMQP(nilCtx, nil)
 	if ctx == nil {
 		t.Errorf("nil ctx input must not return nil context")
 	}

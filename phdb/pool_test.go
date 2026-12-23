@@ -1,11 +1,18 @@
 package phdb
 
 import (
+	"database/sql"
 	"testing"
 	"time"
 
 	"github.com/DATA-DOG/go-sqlmock"
 )
+
+// closeDB closes a sqlmock database. The error is ignored: these tests set no
+// ExpectClose, so sqlmock always reports the close as unexpected.
+func closeDB(db *sql.DB) {
+	_ = db.Close()
+}
 
 func TestDefaultPoolConfig(t *testing.T) {
 	t.Parallel()
@@ -101,7 +108,7 @@ func TestApplySetsMaxOpen(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer db.Close()
+	defer closeDB(db)
 	_ = mock
 	cfg := PoolConfig{
 		MaxOpenConns:    7,
@@ -124,7 +131,7 @@ func TestApplyRejectsUnbounded(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer db.Close()
+	defer closeDB(db)
 	if err := Apply(db, PoolConfig{MaxOpenConns: 0}); err == nil {
 		t.Fatal("expected error for unbounded pool")
 	}
@@ -143,7 +150,7 @@ func TestApplyClampsIdleToOpen(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer db.Close()
+	defer closeDB(db)
 	cfg := PoolConfig{
 		MaxOpenConns:    5,
 		MaxIdleConns:    50,
@@ -180,7 +187,7 @@ func TestApplyWithCustomLogger(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer db.Close()
+	defer closeDB(db)
 
 	called := false
 	cfg := DefaultPoolConfig()
@@ -205,7 +212,7 @@ func TestApplyWithoutCustomLogger(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer db.Close()
+	defer closeDB(db)
 	if err := Apply(db, DefaultPoolConfig()); err != nil {
 		t.Fatal(err)
 	}
@@ -217,7 +224,7 @@ func TestOpenAndApply(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer db.Close()
+	defer closeDB(db)
 
 	cfg := DefaultPoolConfig()
 	cfg.Logger = func(string, ...any) {}
@@ -239,7 +246,7 @@ func TestOpenAndApplyRejectsUnbounded(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer db.Close()
+	defer closeDB(db)
 	if _, err := OpenAndApply(db, PoolConfig{MaxOpenConns: 0}); err == nil {
 		t.Fatal("expected error for unbounded pool")
 	}

@@ -57,12 +57,9 @@ func TestInitRedisOptions_EmptyAddrUsesMem(t *testing.T) {
 }
 
 func TestGetTrxRedisBackoff(t *testing.T) {
-	old := os.Getenv("TRANSACTION_REDIS_BACKOFF")
-	defer os.Setenv("TRANSACTION_REDIS_BACKOFF", old)
-
 	t.Run("default when unset", func(t *testing.T) {
 		resetRedisClientStateForTesting()
-		os.Unsetenv("TRANSACTION_REDIS_BACKOFF")
+		unsetenv(t, "TRANSACTION_REDIS_BACKOFF")
 		got := GetTrxRedisBackoff()
 		if got != 10 {
 			t.Errorf("GetTrxRedisBackoff() = %d, want default 10", got)
@@ -70,7 +67,7 @@ func TestGetTrxRedisBackoff(t *testing.T) {
 	})
 	t.Run("env value when valid", func(t *testing.T) {
 		resetRedisClientStateForTesting()
-		os.Setenv("TRANSACTION_REDIS_BACKOFF", "25")
+		t.Setenv("TRANSACTION_REDIS_BACKOFF", "25")
 		got := GetTrxRedisBackoff()
 		if got != 25 {
 			t.Errorf("GetTrxRedisBackoff() = %d, want 25", got)
@@ -78,7 +75,7 @@ func TestGetTrxRedisBackoff(t *testing.T) {
 	})
 	t.Run("default when below minimum", func(t *testing.T) {
 		resetRedisClientStateForTesting()
-		os.Setenv("TRANSACTION_REDIS_BACKOFF", "5")
+		t.Setenv("TRANSACTION_REDIS_BACKOFF", "5")
 		got := GetTrxRedisBackoff()
 		if got != 10 {
 			t.Errorf("GetTrxRedisBackoff() = %d, want default 10 when < 10", got)
@@ -86,7 +83,7 @@ func TestGetTrxRedisBackoff(t *testing.T) {
 	})
 	t.Run("default when invalid", func(t *testing.T) {
 		resetRedisClientStateForTesting()
-		os.Setenv("TRANSACTION_REDIS_BACKOFF", "invalid")
+		t.Setenv("TRANSACTION_REDIS_BACKOFF", "invalid")
 		got := GetTrxRedisBackoff()
 		if got != 10 {
 			t.Errorf("GetTrxRedisBackoff() = %d, want default 10 when invalid", got)
@@ -95,12 +92,9 @@ func TestGetTrxRedisBackoff(t *testing.T) {
 }
 
 func TestGetTrxRedisLockTimeout(t *testing.T) {
-	old := os.Getenv("TRANSACTION_REDIS_LOCK_TIMEOUT")
-	defer os.Setenv("TRANSACTION_REDIS_LOCK_TIMEOUT", old)
-
 	t.Run("default when unset", func(t *testing.T) {
 		resetRedisClientStateForTesting()
-		os.Unsetenv("TRANSACTION_REDIS_LOCK_TIMEOUT")
+		unsetenv(t, "TRANSACTION_REDIS_LOCK_TIMEOUT")
 		got := GetTrxRedisLockTimeout()
 		if got != 2000*time.Millisecond {
 			t.Errorf("GetTrxRedisLockTimeout() = %v, want 2000ms", got)
@@ -108,7 +102,7 @@ func TestGetTrxRedisLockTimeout(t *testing.T) {
 	})
 	t.Run("env value when valid and above min", func(t *testing.T) {
 		resetRedisClientStateForTesting()
-		os.Setenv("TRANSACTION_REDIS_LOCK_TIMEOUT", "3000")
+		t.Setenv("TRANSACTION_REDIS_LOCK_TIMEOUT", "3000")
 		got := GetTrxRedisLockTimeout()
 		if got != 3000*time.Millisecond {
 			t.Errorf("GetTrxRedisLockTimeout() = %v, want 3000ms", got)
@@ -116,7 +110,7 @@ func TestGetTrxRedisLockTimeout(t *testing.T) {
 	})
 	t.Run("default when below min 700", func(t *testing.T) {
 		resetRedisClientStateForTesting()
-		os.Setenv("TRANSACTION_REDIS_LOCK_TIMEOUT", "500")
+		t.Setenv("TRANSACTION_REDIS_LOCK_TIMEOUT", "500")
 		got := GetTrxRedisLockTimeout()
 		if got != 2000*time.Millisecond {
 			t.Errorf("GetTrxRedisLockTimeout() = %v, want default 2000ms when < 700", got)
@@ -124,7 +118,7 @@ func TestGetTrxRedisLockTimeout(t *testing.T) {
 	})
 	t.Run("default when invalid", func(t *testing.T) {
 		resetRedisClientStateForTesting()
-		os.Setenv("TRANSACTION_REDIS_LOCK_TIMEOUT", "abc")
+		t.Setenv("TRANSACTION_REDIS_LOCK_TIMEOUT", "abc")
 		got := GetTrxRedisLockTimeout()
 		if got != 2000*time.Millisecond {
 			t.Errorf("GetTrxRedisLockTimeout() = %v, want default 2000ms when invalid", got)
@@ -208,5 +202,15 @@ func TestInitRedisOptions_ReadTimeout_zeroDoesNotChangeDefault(t *testing.T) {
 	})
 	if got := redisTimeout(); got != before {
 		t.Errorf("redisTimeout() = %v, want %v (zero ReadTimeout must not modify it)", got, before)
+	}
+}
+
+// unsetenv removes key for the duration of the test; t.Setenv registers the
+// restore of the previous state.
+func unsetenv(t *testing.T, key string) {
+	t.Helper()
+	t.Setenv(key, "")
+	if err := os.Unsetenv(key); err != nil {
+		t.Fatalf("Unsetenv(%q): %v", key, err)
 	}
 }

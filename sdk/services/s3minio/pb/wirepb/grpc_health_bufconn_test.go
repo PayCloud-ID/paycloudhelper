@@ -33,14 +33,14 @@ func TestS3MinIOService_GRPC_HealthViaBufConn(t *testing.T) {
 	defer srv.Stop()
 
 	ctx := context.Background()
-	conn, err := grpc.DialContext(ctx, "passthrough:///bufnet",
+	conn, err := grpc.NewClient("passthrough:///bufnet",
 		grpc.WithContextDialer(func(context.Context, string) (net.Conn, error) {
 			return lis.Dial()
 		}),
 		grpc.WithTransportCredentials(insecure.NewCredentials()),
 	)
 	if err != nil {
-		t.Fatalf("DialContext: %v", err)
+		t.Fatalf("NewClient: %v", err)
 	}
 	t.Cleanup(func() { _ = conn.Close() })
 

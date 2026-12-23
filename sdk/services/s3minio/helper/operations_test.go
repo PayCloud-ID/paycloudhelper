@@ -149,7 +149,8 @@ func TestUploadByMultipart(t *testing.T) {
 	if err != nil {
 		t.Fatalf("CreateTemp() error: %v", err)
 	}
-	defer f.Close()
+	// Temp file under t.TempDir(); a close error does not affect the assertions.
+	defer func() { _ = f.Close() }()
 
 	if _, err = f.WriteString(content); err != nil {
 		t.Fatalf("WriteString() error: %v", err)

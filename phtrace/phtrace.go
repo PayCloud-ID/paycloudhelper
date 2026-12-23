@@ -29,7 +29,6 @@ import (
 	"os"
 	"sync"
 	"sync/atomic"
-	"time"
 
 	"go.opentelemetry.io/otel"
 	"go.opentelemetry.io/otel/attribute"
@@ -53,8 +52,6 @@ var (
 	initErr      error
 	enabled      atomic.Bool
 	providerMu   sync.RWMutex
-	tracerProv   *sdktrace.TracerProvider
-	meterProv    *sdkmetric.MeterProvider
 	resourceInfo *resource.Resource
 )
 
@@ -116,7 +113,9 @@ func Init(ctx context.Context, cfg Config) (Shutdown, error) {
 			shutdown = func(context.Context) error { return nil }
 			return
 		}
+		providerMu.Lock()
 		resourceInfo = res
+		providerMu.Unlock()
 
 		tp, spanExp, err := buildTracerProvider(ctx, cfg, res)
 		if err != nil {
@@ -132,11 +131,6 @@ func Init(ctx context.Context, cfg Config) (Shutdown, error) {
 			shutdown = func(context.Context) error { return nil }
 			return
 		}
-
-		providerMu.Lock()
-		tracerProv = tp
-		meterProv = mp
-		providerMu.Unlock()
 
 		otel.SetTracerProvider(tp)
 		otel.SetMeterProvider(mp)
@@ -359,10 +353,6 @@ func (nopFloat64UpDownCounter) Add(context.Context, float64, ...metric.AddOption
 func (nopFloat64Histogram) Record(context.Context, float64, ...metric.RecordOption) {
 }
 func (nopFloat64Gauge) Record(context.Context, float64, ...metric.RecordOption) {}
-
-// ensureTimeNow is used only by tests to make sure the time package is still
-// imported after refactors; regular callers can ignore.
-var ensureTimeNow = time.Now
 
 // transportCredentials is the one place the exporters' transport security is
 // decided: plaintext only when Config.Insecure is set, otherwise TLS against

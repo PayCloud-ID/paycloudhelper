@@ -165,9 +165,10 @@ func GetConfigurationStatus() map[string]interface{} {
 	errorCount := 0
 	warningCount := 0
 	for _, err := range errors {
-		if err.Level == "error" {
+		switch err.Level {
+		case "error":
 			errorCount++
-		} else if err.Level == "warning" {
+		case "warning":
 			warningCount++
 		}
 	}
