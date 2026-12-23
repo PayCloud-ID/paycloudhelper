@@ -1,3 +1,7 @@
+// These tests use a fake broker through the test hook. They prove that Push waits
+// on its own confirmation, not the library's delivery-tag matching; the real
+// PublishWithDeferredConfirmWithContext path is covered only against a real broker.
+
 package paycloudhelper
 
 import (
