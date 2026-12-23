@@ -742,7 +742,7 @@ dependency or for the Go toolchain.
 govulncheck has no allow-list, so those are the only two responses; do not leave `|| true` in place
 without a tracking note.
 
-**Branch protection:** In GitHub: **Settings → Rules → Rulesets** (or classic branch protection) for `main` / `develop`—require the CI check to pass before merge so broken changes do not land on protected branches.
+**Branch protection:** In GitHub: **Settings → Rules → Rulesets** (or classic branch protection) for `main` / `develop`—CI is manual-only (`workflow_dispatch`), so its check never reports on a pull request by itself. Before merging, run the CI workflow on the PR branch via `workflow_dispatch` and require a green run on the PR head, so broken changes do not land on protected branches.
 
 ---
 

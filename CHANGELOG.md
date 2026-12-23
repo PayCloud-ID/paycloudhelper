@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [v1.18.1] - 2026-12-23
+
 ### Fixed
 
 - **RabbitMQ `Push` matches publisher confirmations to its own publish.** `Push` used to read the
@@ -19,6 +21,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   deferred confirmation. The shared `NotifyPublish` listener is removed. Public API, retry count
   (`PushMaxRetries`) and total timeout (`PushTimeout`) are unchanged; a channel closed while waiting
   now counts as a nack and is retried, as before.
+- Removing that listener, which nothing read after an `UnsafePush`, also removes a possible stall of
+  up to 5s in the AMQP frame reader on later confirmations.
 
 ### Docs
 
@@ -517,6 +521,7 @@ History before this changelog was introduced. See git tags and release notes for
 
 Retracted versions (do not use): v1.6.3, v1.6.0, v1.5.2 — see `go.mod` retract block.
 
+[v1.18.1]: https://github.com/PayCloud-ID/paycloudhelper/compare/v1.18.0...v1.18.1
 [v1.18.0]: https://github.com/PayCloud-ID/paycloudhelper/compare/v1.17.0...v1.18.0
 [v1.17.0]: https://github.com/PayCloud-ID/paycloudhelper/compare/v1.16.0...v1.17.0
 [v1.16.0]: https://github.com/PayCloud-ID/paycloudhelper/compare/v1.15.0...v1.16.0
