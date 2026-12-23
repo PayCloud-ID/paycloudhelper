@@ -1,9 +1,6 @@
 package paycloudhelper
 
-import (
-	"testing"
-	"time"
-)
+import "testing"
 
 // ---------------------------------------------------------------------------
 // Phase 1B — V2 function tests
@@ -28,7 +25,7 @@ func TestLogAudittrailDataV2_FallsBack(t *testing.T) {
 
 	// Should fall back to V1 which will hit nil-client early exit in goroutine.
 	LogAudittrailDataV2("TestFunc", "desc", "internal", "http", nil, data)
-	time.Sleep(50 * time.Millisecond)
+	waitAuditGoroutines(t)
 }
 
 // TestLogAudittrailProcessV2_FallsBack verifies V2 falls back to V1.
@@ -43,7 +40,7 @@ func TestLogAudittrailProcessV2_FallsBack(t *testing.T) {
 	}()
 
 	LogAudittrailProcessV2("TestFunc", "desc", "info", nil)
-	time.Sleep(50 * time.Millisecond)
+	waitAuditGoroutines(t)
 }
 
 // TestLogAudittrailDataV2_EmptyFuncName verifies early return.

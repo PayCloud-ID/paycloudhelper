@@ -30,9 +30,7 @@ func TestLogAudittrailData_NilClient(t *testing.T) {
 
 	// Should not panic — fire-and-forget goroutine logs warning.
 	LogAudittrailData("TestFunc", "desc", "internal", "http", nil, data)
-
-	// Give goroutine time to complete (it will hit nil-client early exit).
-	time.Sleep(50 * time.Millisecond)
+	waitAuditGoroutines(t)
 }
 
 // TestLogAudittrailData_EmptyFuncName verifies early return when funcName is empty.
@@ -79,7 +77,7 @@ func TestLogAudittrailData_WithKeys(t *testing.T) {
 
 	// Should not panic with valid keys.
 	LogAudittrailData("TestFunc", "desc", "internal", "http", &keys, data)
-	time.Sleep(50 * time.Millisecond)
+	waitAuditGoroutines(t)
 }
 
 // TestLogAudittrailProcess_EmptyParams verifies early return for empty funcName or desc.
@@ -108,7 +106,7 @@ func TestLogAudittrailProcess_NilClient(t *testing.T) {
 	defer func() { auditTrailMqClient.Store(orig) }()
 
 	LogAudittrailProcess("TestFunc", "desc", "info", nil)
-	time.Sleep(50 * time.Millisecond)
+	waitAuditGoroutines(t)
 }
 
 // ---------------------------------------------------------------------------
