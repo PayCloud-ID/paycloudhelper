@@ -14,11 +14,13 @@ jobs:
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - name: Set up Go
         uses: actions/setup-go@v5
         with:
-          go-version: '1.25.9'
+          go-version: '1.26.12'
           cache: true
 
       - name: Install buf
@@ -51,12 +53,12 @@ jobs:
         run: make test-coverage-check || echo "Not implemented"
 
       - name: GolangCI Lint
-        uses: golangci/golangci-lint-action@v6
+        uses: golangci/golangci-lint-action@v8
         with:
-          version: v1.59.1
+          version: v2.13.2
 
       - name: Go Vulncheck
-        run: go run golang.org/x/vuln/cmd/govulncheck@v1.1.4 ./... || true
+        run: go run golang.org/x/vuln/cmd/govulncheck@v1.11.0 ./... || true
 
   extended-checks:
     name: Extended Checks (Whole Repo Coverage & Build/Deploy)
@@ -70,7 +72,7 @@ jobs:
       - name: Set up Go
         uses: actions/setup-go@v5
         with:
-          go-version: "1.25.9"
+          go-version: "1.26.12"
           cache: true
 
       - name: Test Whole Repo Coverage Check
