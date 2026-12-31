@@ -9,14 +9,35 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [v1.18.2] - 2027-01-01
+
 ### Security
 
 - **OpenTelemetry Go `1.47.0` → `1.48.0`** (all `go.opentelemetry.io/otel` modules), for
   GHSA-g3pw-h497-xqr9 (credentials could reach application logs through exporter diagnostics),
   GHSA-49pp-h3pg-v763 and GHSA-fjhj-hvgg-j937 (OTLP exporters). No public API change.
+
+### Changed
+
 - The new OTLP exporters require **gRPC `1.83.2` → `1.85.0`**, which services that take this
-  release inherit. Two gRPC server changes matter: a unary handler now runs only after the client
-  half-closes, and a request with neither `:authority` nor `Host` is rejected.
+  release inherit. One new server rule matters: a unary handler now runs only after the client
+  half-closes, and a second request message fails the call. (Refusing a request with neither
+  `:authority` nor `Host` is not new: gRPC `1.83.2` already does it.)
+- Other gRPC changes that come with it:
+  - `Stop()` now ends a server while `GracefulStop()` is still waiting for handlers.
+  - The default limit on queued control frames is 10,000 (was 100), and client connections are
+    closed if reads stay throttled for 10 s.
+  - The minimum Go version is 1.26.
+  - A truncated message returns `io.ErrUnexpectedEOF`, and broken HTTP/2 frames are handled more
+    strictly.
+  - Invalid metadata from per-RPC credentials, balancers or resolvers fails the call.
+  - The `grpc.lb.pick_first.*` metrics are replaced by `grpc.subchannel.*`.
+- **Before a service takes this release:**
+  1. With Go 1.26 or later: `go mod tidy`, build, all tests, `govulncheck`.
+  2. On develop, make one real call from each of its callers (NestJS, Rust, Go).
+  3. Restart it under load: calls finish and the process exits in time.
+  4. Traces still arrive, and the last spans arrive after a restart.
+  5. In platform-manager, check file upload (the one streaming gRPC method the review found).
 
 ## [v1.18.1] - 2026-12-23
 
@@ -530,6 +551,7 @@ History before this changelog was introduced. See git tags and release notes for
 
 Retracted versions (do not use): v1.6.3, v1.6.0, v1.5.2 — see `go.mod` retract block.
 
+[v1.18.2]: https://github.com/PayCloud-ID/paycloudhelper/compare/v1.18.1...v1.18.2
 [v1.18.1]: https://github.com/PayCloud-ID/paycloudhelper/compare/v1.18.0...v1.18.1
 [v1.18.0]: https://github.com/PayCloud-ID/paycloudhelper/compare/v1.17.0...v1.18.0
 [v1.17.0]: https://github.com/PayCloud-ID/paycloudhelper/compare/v1.16.0...v1.17.0
