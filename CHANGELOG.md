@@ -9,6 +9,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Security
+
+- **OpenTelemetry Go `1.47.0` → `1.48.0`** (all `go.opentelemetry.io/otel` modules), for
+  GHSA-g3pw-h497-xqr9 (credentials could reach application logs through exporter diagnostics),
+  GHSA-49pp-h3pg-v763 and GHSA-fjhj-hvgg-j937 (OTLP exporters). No public API change.
+- The new OTLP exporters require **gRPC `1.83.2` → `1.85.0`**, which services that take this
+  release inherit. Two gRPC server changes matter: a unary handler now runs only after the client
+  half-closes, and a request with neither `:authority` nor `Host` is rejected.
+
 ## [v1.18.1] - 2026-12-23
 
 ### Fixed
