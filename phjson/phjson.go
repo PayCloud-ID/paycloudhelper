@@ -7,6 +7,7 @@ import (
 var (
 	// ConfigDefault is the default config of APIs, aiming at efficiency and safety.
 	// It is set when the package loads, so the first calls of a process may run at the same moment.
+	// Never set it to nil; use NewConfig(nil) to go back to the default.
 	ConfigDefault = sonic.Config{}.Froze()
 )
 
