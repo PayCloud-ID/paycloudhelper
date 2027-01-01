@@ -6,7 +6,9 @@ import (
 
 var (
 	// ConfigDefault is the default config of APIs, aiming at efficiency and safety.
-	ConfigDefault sonic.API
+	// It is set when the package loads, so the first calls of a process may run at the same moment.
+	// Never set it to nil; use NewConfig(nil) to go back to the default.
+	ConfigDefault = sonic.Config{}.Froze()
 )
 
 // ConfigureForAuditTrail freezes sonic with EscapeHTML disabled so string fields are not
@@ -16,7 +18,8 @@ func ConfigureForAuditTrail() {
 	NewConfig(&sonic.Config{EscapeHTML: false})
 }
 
-// NewConfig initializes the default configuration for sonic APIs.
+// NewConfig replaces the default configuration for sonic APIs.
+// Call it only while the service starts, before other goroutines use this package: it takes no lock.
 func NewConfig(config *sonic.Config) {
 	if config == nil {
 		rConfig := sonic.Config{}
@@ -27,10 +30,6 @@ func NewConfig(config *sonic.Config) {
 
 // GetConfig returns the default configuration for sonic APIs.
 func GetConfig() sonic.API {
-	if ConfigDefault == nil {
-		rConfig := sonic.Config{}
-		ConfigDefault = rConfig.Froze()
-	}
 	return ConfigDefault
 }
 

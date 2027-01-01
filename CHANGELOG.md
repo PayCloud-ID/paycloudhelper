@@ -9,6 +9,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [v1.18.3] - 2027-01-01
+
+Services that have not taken `v1.18.2` yet go straight to this release. The steps listed under
+`v1.18.2` for the OpenTelemetry and gRPC update still apply.
+
+### Fixed
+
+- **`phjson`: the first calls of a process are now safe at the same moment** (PA-1237). `GetConfig`
+  created the shared settings at the first call without a lock, so two first calls could read a
+  half-written value and, at worst, fail with a nil pointer. The settings are now created when the
+  package loads. The JSON output and the public API are unchanged. Call `NewConfig` and
+  `ConfigureForAuditTrail` only while the service starts. Do not set `ConfigDefault` to nil: it is no
+  longer created again at the next call (no PayCloud service does this).
+
 ## [v1.18.2] - 2027-01-01
 
 ### Security
@@ -551,6 +565,7 @@ History before this changelog was introduced. See git tags and release notes for
 
 Retracted versions (do not use): v1.6.3, v1.6.0, v1.5.2 — see `go.mod` retract block.
 
+[v1.18.3]: https://github.com/PayCloud-ID/paycloudhelper/compare/v1.18.2...v1.18.3
 [v1.18.2]: https://github.com/PayCloud-ID/paycloudhelper/compare/v1.18.1...v1.18.2
 [v1.18.1]: https://github.com/PayCloud-ID/paycloudhelper/compare/v1.18.0...v1.18.1
 [v1.18.0]: https://github.com/PayCloud-ID/paycloudhelper/compare/v1.17.0...v1.18.0
