@@ -9,6 +9,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **`phjson`: the first calls of a process are now safe at the same moment** (PA-1237). `GetConfig`
+  created the shared settings at the first call without a lock, so two first calls could read a
+  half-written value and, at worst, fail with a nil pointer. The settings are now created when the
+  package loads. The JSON output and the public API are unchanged. Call `NewConfig` and
+  `ConfigureForAuditTrail` only while the service starts.
+
 ## [v1.18.2] - 2027-01-01
 
 ### Security
