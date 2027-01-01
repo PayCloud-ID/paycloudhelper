@@ -9,6 +9,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [v1.18.3] - 2027-01-01
+
+Services that have not taken `v1.18.2` yet go straight to this release. The steps listed under
+`v1.18.2` for the OpenTelemetry and gRPC update still apply.
+
 ### Fixed
 
 - **`phjson`: the first calls of a process are now safe at the same moment** (PA-1237). `GetConfig`
